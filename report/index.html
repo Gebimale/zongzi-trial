@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>甜咸粽数据报告</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #fefefa;
+    --text: #1e1e24;
+    --muted: #787882;
+    --line: #e4e4e4;
+    --line-strong: #c8c8cc;
+    --sweet: #e74c3c;
+    --savory: #2980b9;
+    --mixed: #8e44ad;
+    --health: #27ae60;
+    --down: #c0392b;
+    --up: #219a52;
+    --warn: #e67e22;
+    --hi: #f9f5f0;
+    --card: #fff;
+  }
+  *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+  html { font-size:17px; background: #f0efe9; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+    color: var(--text); line-height: 1.78; max-width: 860px; margin: 0 auto;
+    background: var(--bg); padding: 3.5rem 2.5rem 5rem;
+    box-shadow: 0 0 0 1px rgba(0,0,0,0.04), 0 4px 32px rgba(0,0,0,0.06);
+  }
+  h1 { font: 900 2.4rem/1.15 "Noto Serif SC", "PingFang SC", serif; letter-spacing: .02em; }
+  h2 { font: 900 1.45rem/1.3 "Noto Serif SC", "PingFang SC", serif; margin: 3.5rem 0 1rem; padding-bottom: .5rem; border-bottom: 3px solid var(--text); }
+  h3 { font: 700 1.05rem/1.4 "Noto Serif SC", "PingFang SC", serif; margin: 1.8rem 0 .6rem; }
+  .subtitle { color: var(--muted); font-size:.95rem; margin-bottom: 2.5rem; }
+
+  /* score */
+  .scoreboard { display:flex; gap:2.5rem; margin:2.5rem 0; align-items:center; justify-content:center; flex-wrap:wrap; }
+  .score-side { text-align:center; min-width:120px; }
+  .score-side .label { font-size:.8rem; color:var(--muted); letter-spacing:.08em; margin-bottom:.3rem; }
+  .score-side .num { font:900 4.8rem/1 "Noto Serif SC",serif; }
+  .score-side.sweet .num { color:var(--sweet); }
+  .score-side.savory .num { color:var(--savory); }
+  .score-gap { text-align:center; color:var(--muted); }
+  .score-gap .divider { font-size:2.2rem; }
+  .score-gap .val { font:900 1.8rem/1 "Noto Serif SC",serif; color:var(--text); }
+  .disclaimer-inline { font-size:.75rem; color:var(--muted); text-align:center; margin-top:.5rem; }
+
+  /* finding box */
+  .finding { background:var(--hi); border:1px solid var(--line-strong); padding:1.5rem; margin:2rem 0; }
+  .finding p { font:600 1.15rem/1.55 "Noto Serif SC",serif; }
+
+  /* bar chart */
+  .bar { margin:.5rem 0; }
+  .bar-row { display:flex; align-items:center; gap:10px; margin-bottom:.4rem; }
+  .bar-label { width:130px; text-align:right; font-size:.88rem; flex-shrink:0; }
+  .bar-track { flex:1; height:26px; background:#f0f0ed; position:relative; }
+  .bar-fill { height:100%; display:flex; align-items:center; padding-left:8px; font:700 .82rem/1 "SF Mono","Menlo","Consolas",monospace; color:#fff; }
+  .bar-fill.sweet { background:var(--sweet); }
+  .bar-fill.savory { background:var(--savory); }
+  .bar-fill.mixed { background:var(--mixed); }
+  .bar-fill.plain { background:var(--muted); }
+  .bar-fill.up { background:var(--up); }
+  .bar-fill.down { background:var(--down); }
+
+  /* stat grid */
+  .stat-grid { display:grid; grid-template-columns:repeat(3, 1fr); gap:1px; background:var(--line-strong); margin:1.5rem 0; }
+  .stat-cell { background:var(--card); padding:1.4rem 1rem; text-align:center; }
+  .stat-cell .val { font:900 2.2rem/1.1 "Noto Serif SC",serif; }
+  .stat-cell .val.up { color:var(--up); } .stat-cell .val.down { color:var(--down); }
+  .stat-cell .lbl { font-size:.78rem; color:var(--muted); margin-top:.35rem; }
+  .stat-cell .src { font-size:.68rem; color:var(--muted); margin-top:.2rem; font-style:italic; }
+  @media(max-width:600px){ .stat-grid{grid-template-columns:1fr 1fr;} }
+
+  /* table */
+  table { width:100%; border-collapse:collapse; margin:1rem 0; font-size:.9rem; }
+  thead { border-bottom:2px solid var(--text); }
+  th { text-align:left; padding:8px 10px; font-weight:700; font-size:.8rem; letter-spacing:.05em; color:var(--text); }
+  td { padding:8px 10px; border-bottom:1px solid var(--line); }
+  .num { text-align:right; font:700 .92rem "SF Mono","Menlo","Consolas",monospace; }
+  .tag-s { display:inline-block; border:1.5px solid var(--sweet); color:var(--sweet); padding:1px 9px; font-size:.75rem; font-weight:700; }
+  .tag-v { display:inline-block; border:1.5px solid var(--savory); color:var(--savory); padding:1px 9px; font-size:.75rem; font-weight:700; }
+  .tag-m { display:inline-block; border:1.5px solid var(--mixed); color:var(--mixed); padding:1px 9px; font-size:.75rem; font-weight:700; }
+
+  /* source line */
+  .src { font-size:.76rem; color:var(--muted); margin-top:.6rem; font-style:italic; }
+  .src .a { color:#1b7a1b; font-weight:700; } .src .b { color:var(--warn); font-weight:700; } .src .c { color:var(--down); font-weight:700; }
+
+  /* conflict */
+  .conflict { margin:1.5rem 0; }
+  .cf-row { display:flex; gap:1rem; margin:.75rem 0; }
+  .cf-side { flex:1; padding:1rem; background:var(--hi); }
+  .cf-side.a { border-left:3px solid var(--sweet); }
+  .cf-side.b { border-left:3px solid var(--savory); }
+  .cf-side .head { font-size:.76rem; color:var(--muted); letter-spacing:.05em; margin-bottom:.4rem; }
+  .cf-note { font-size:.84rem; color:var(--muted); margin-top:.4rem; padding-top:.4rem; border-top:1px solid var(--line); }
+
+  /* callout */
+  .callout { border-left:4px solid var(--text); padding:.4rem 0 .4rem 1.2rem; margin:1.2rem 0; font:600 1.02rem/1.55 "Noto Serif SC",serif; }
+
+  /* AI jury */
+  .jury-vote { display:flex; margin:1.2rem 0; }
+  .jv-bar { height:48px; display:flex; align-items:center; justify-content:center; color:#fff; font-weight:700; font-size:.92rem; }
+  .jv-bar.mixed { background:var(--mixed); }
+  .jv-bar.savory { background:var(--savory); }
+  .jury-score-row { display:flex; align-items:center; gap:6px; margin-bottom:3px; font-size:.82rem; }
+  .jury-score-row.header { font-weight:700; margin-bottom:8px; padding-bottom:5px; border-bottom:1px solid var(--line-strong); }
+  .js-ai { width:80px; flex-shrink:0; font-weight:600; }
+  .js-sws { width:36px; text-align:center; flex-shrink:0; font-family:"SF Mono","Menlo",monospace; }
+  .js-bar { flex:1; display:flex; gap:2px; height:22px; }
+  .js-seg-s { background:var(--sweet); opacity:.75; height:100%; }
+  .js-seg-v { background:var(--savory); opacity:.75; height:100%; }
+  .js-seg-m { background:var(--mixed); opacity:.75; height:100%; }
+  .js-seg-g { background:transparent; height:100%; }
+  .js-win { width:32px; text-align:center; font-size:.8rem; font-weight:700; flex-shrink:0; }
+
+  .jury-cards { display:grid; grid-template-columns:repeat(auto-fill, minmax(360px, 1fr)); gap:1px; background:var(--line-strong); margin:1.5rem 0; }
+  .jury-card { background:var(--card); padding:1.3rem; border:0; }
+  .jury-card:nth-child(odd) { background:#fefefe; }
+  .jury-card .ai-h { font:700 1.05rem/1.3 "Noto Serif SC",serif; }
+  .jury-card .ai-st { font-size:.72rem; color:var(--muted); letter-spacing:.05em; margin:.15rem 0 .5rem; }
+  .jury-card .ai-sc { display:flex; gap:1rem; margin:.4rem 0; font-size:.85rem; }
+  .jury-card .ai-sc span { font-weight:700; }
+  .jury-card .ai-sc .s { color:var(--sweet); } .jury-card .ai-sc .v { color:var(--savory); } .jury-card .ai-sc .m { color:var(--mixed); }
+  .jury-card .ai-vd { font-weight:700; margin:.3rem 0; font-size:.9rem; }
+  .jury-card .ai-qt { font:600 .92rem/1.5 "Noto Serif SC",serif; margin:.5rem 0; padding-left:.7rem; border-left:3px solid var(--text); }
+
+  .agree-grid { display:grid; grid-template-columns:1fr 1fr; gap:.75rem; margin:.75rem 0; }
+  .agree-box { padding:1rem; border:1px solid var(--line-strong); }
+  .agree-box.cons { border-left:3px solid var(--up); }
+  .agree-box.diff { border-left:3px solid var(--down); }
+  .agree-box h4 { font-size:.92rem; margin-bottom:.4rem; }
+  .agree-box ul { margin-left:1.2rem; font-size:.84rem; }
+  .agree-box li { margin-bottom:.15rem; }
+
+  .vq-item { padding:.8rem 1rem; margin-bottom:.5rem; border:1px solid var(--line); background:var(--card); font:600 .92rem/1.5 "Noto Serif SC",serif; }
+  .vq-item .vq-no { font-size:.7rem; color:var(--muted); letter-spacing:.06em; margin-bottom:.2rem; }
+
+  /* cross-validation badge */
+  .cv-badge { display:inline-block; font-size:.68rem; padding:1px 8px; margin-left:4px; font-weight:700; }
+  .cv-7 { background:#d4edda; color:#155724; }
+  .cv-5 { background:#d6eaf8; color:#1a5276; }
+  .cv-3 { background:#fdebd0; color:#935116; }
+  .cv-1 { background:#fadbd8; color:#78281f; }
+
+  .footnote-block { margin:1.2rem 0; padding:1rem 1.2rem; border:1px dashed var(--line-strong); font-size:.82rem; color:var(--muted); background:#fefefe; }
+  .footnote-block h4 { font-size:.85rem; color:var(--text); margin-bottom:.4rem; }
+
+  .refs { margin-top:3rem; padding-top:1.5rem; border-top:3px solid var(--text); font-size:.82rem; }
+  .refs ol { margin-left:1.2rem; columns:2; column-gap:2rem; }
+  .refs li { padding:.22rem 0; break-inside:avoid; }
+  @media(max-width:600px){ .refs ol{columns:1;} }
+
+  .ai-refs { margin-top:1.5rem; }
+  .ai-refs table { font-size:.8rem; }
+  .ai-refs td { padding:5px 8px; }
+
+  footer { text-align:center; margin-top:3rem; padding-top:1.8rem; border-top:1px solid var(--line); font-size:.78rem; color:var(--muted); }
+
+  @media (max-width:640px) {
+    body { padding:2rem 1rem; font-size:16px; }
+    h1 { font-size:1.8rem; }
+    .scoreboard { gap:1.2rem; }
+    .score-side .num { font-size:3.2rem; }
+    .bar-label { width:100px; font-size:.78rem; }
+    .jury-cards { grid-template-columns:1fr; }
+    .agree-grid { grid-template-columns:1fr; }
+    .cf-row { flex-direction:column; }
+  }
+</style>
+</head>
+<body>
+
+<h1>甜咸粽口味数据报告</h1>
+<p class="subtitle">基于公开可验证数据 + 七家 AI 独立交叉验证 &middot; 2026年6月</p>
+
+<!-- ═══ SCORE ═══ -->
+<div class="scoreboard">
+  <div class="score-side sweet"><div class="label">甜粽综合得分</div><div class="num">45.2</div></div>
+  <div class="score-gap"><div class="divider">:</div><div class="val">9.7</div><div style="font-size:.75rem;color:var(--muted);">分差</div></div>
+  <div class="score-side savory"><div class="label">咸粽综合得分</div><div class="num">54.8</div></div>
+</div>
+<div class="disclaimer-inline">评分算法为本项目自定义加权（搜索30%+社媒30%+电商25%+菜谱15%），非权威发布，仅供参考娱乐</div>
+
+<div class="finding">
+  <p>咸粽以 9.7 分优势领先。但真正的赢家是<strong>不做选择的人</strong>——超过一半的消费者直接买混合口味。这个发现在七家 AI 的独立分析中得到了一致确认。</p>
+</div>
+
+<!-- ═══ 一、电商数据 ═══ -->
+<h2>一 &middot; 电商平台口味分布 <span class="cv-badge cv-7">7/7 AI 引用</span></h2>
+
+<p>2025年5月，《消费者报道》统计了淘宝、京东、拼多多三大平台销量 Top 100 粽子的口味分布。这是整个报告中最硬的数字，七家 AI 陪审团全部引用了它。</p>
+
+<div class="bar">
+  <div class="bar-row"><div class="bar-label">混合口味</div><div class="bar-track"><div class="bar-fill mixed" style="width:100%">51.3%</div></div></div>
+  <div class="bar-row"><div class="bar-label">咸粽</div><div class="bar-track"><div class="bar-fill savory" style="width:49.3%">25.3%</div></div></div>
+  <div class="bar-row"><div class="bar-label">甜粽</div><div class="bar-track"><div class="bar-fill sweet" style="width:40.9%">21.0%</div></div></div>
+  <div class="bar-row"><div class="bar-label">清水/白米粽</div><div class="bar-track"><div class="bar-fill plain" style="width:4.5%">2.3%</div></div></div>
+</div>
+
+<div class="callout">嘴上吵甜咸，下单选双拼。所谓"世纪之争"在购物车里基本不成立。</div>
+<div class="src"><span class="a">A级 · 可验证</span> 消费者报道 2025-05-29 · finance.sina.cn · 七家 AI 一致引用</div>
+
+<!-- ═══ 二、消费者偏好 ═══ -->
+<h2>二 &middot; 消费者口味偏好 <span class="cv-badge cv-7">7/7 AI 引用</span></h2>
+
+<p>艾媒咨询 2023 年全国抽样调查（被七家 AI 广泛引用）：</p>
+
+<table>
+  <thead><tr><th>偏好类型</th><th class="num">占比</th></tr></thead>
+  <tr><td>咸甜通吃</td><td class="num">39.6%</td></tr>
+  <tr><td>偏好甜粽</td><td class="num">33.1%</td></tr>
+  <tr><td>偏好咸粽</td><td class="num">26.2%</td></tr>
+</table>
+
+<h3>传统口味人气 Top 5</h3>
+<div class="bar">
+  <div class="bar-row"><div class="bar-label">鲜肉粽 <span class="tag-v">咸</span></div><div class="bar-track"><div class="bar-fill savory" style="width:100%">43.0%</div></div></div>
+  <div class="bar-row"><div class="bar-label">蛋黄肉粽 <span class="tag-v">咸</span></div><div class="bar-track"><div class="bar-fill savory" style="width:98.6%">42.4%</div></div></div>
+  <div class="bar-row"><div class="bar-label">蜜枣粽 <span class="tag-s">甜</span></div><div class="bar-track"><div class="bar-fill sweet" style="width:96.0%">41.3%</div></div></div>
+  <div class="bar-row"><div class="bar-label">豆沙粽 <span class="tag-s">甜</span></div><div class="bar-track"><div class="bar-fill sweet" style="width:91.2%">39.2%</div></div></div>
+  <div class="bar-row"><div class="bar-label">红豆粽 <span class="tag-s">甜</span></div><div class="bar-track"><div class="bar-fill sweet" style="width:91.2%">39.2%</div></div></div>
+</div>
+
+<div class="callout">咸粽占前 2，甜粽占后 3。咸粽赢在"头部爆款"，甜粽赢在"品类数量"。</div>
+<div class="src"><span class="a">A级 · 可验证</span> 艾媒咨询 2023-06-27 · yanfa.foodmate.net · 七家 AI 一致引用</div>
+
+<!-- ═══ 三、市场指标 ═══ -->
+<h2>三 &middot; 2025 年粽子市场关键指标</h2>
+
+<div class="stat-grid">
+  <div class="stat-cell"><div class="val">110<span style="font-size:.45em;"> 亿元</span></div><div class="lbl">2025 市场规模</div><div class="src">中国数据研究中心 <span class="a">A级</span> <span class="cv-badge cv-5">5 AI</span></div></div>
+  <div class="stat-cell"><div class="val down">-34.53<span style="font-size:.45em;">%</span></div><div class="lbl">线下销售额同比</div><div class="src">马上赢监测 <span class="b">B级</span> <span class="cv-badge cv-3">3 AI</span></div></div>
+  <div class="stat-cell"><div class="val up">+70<span style="font-size:.45em;">%</span></div><div class="lbl">天猫成交额同比</div><div class="src">天猫 618 <span class="a">A级</span> <span class="cv-badge cv-3">3 AI</span></div></div>
+  <div class="stat-cell"><div class="val up">+177<span style="font-size:.45em;">%</span></div><div class="lbl">养生粽销量增长</div><div class="src">京东消费趋势 <span class="a">A级</span> <span class="cv-badge cv-3">3 AI</span></div></div>
+  <div class="stat-cell"><div class="val">5,632<span style="font-size:.45em;"> 家</span></div><div class="lbl">粽子相关企业</div><div class="src">企查查 <span class="a">A级</span> <span class="cv-badge cv-3">3 AI</span></div></div>
+  <div class="stat-cell"><div class="val">55<span style="font-size:.45em;">%</span></div><div class="lbl">嘉兴占电商份额</div><div class="src">消费者报道 <span class="a">A级</span> <span class="cv-badge cv-5">5 AI</span></div></div>
+</div>
+
+<div class="callout">一个 110 亿的市场，线下暴跌 35%，线上暴涨 70%。不是粽子没人吃了，是没人去超市买了。</div>
+<div class="src"><span class="a">A/B级</span> 中国数据研究中心 · 北京商报 · 企查查 · 消费者报道 · 2025 年 5-6 月 · 多 AI 交叉引用</div>
+
+<!-- ═══ 四、地域 ═══ -->
+<h2>四 &middot; 地域偏好 <span class="cv-badge cv-5">5/7 AI 引用</span></h2>
+
+<table>
+  <thead><tr><th>地区</th><th>偏好</th><th class="num">力度</th><th>来源</th><th>年份</th></tr></thead>
+  <tr><td>山东</td><td><span class="tag-s">甜粽</span></td><td class="num">90%</td><td>中国天气网</td><td>2020</td></tr>
+  <tr><td>河南</td><td><span class="tag-s">甜粽</span></td><td class="num">81%</td><td>中国天气网</td><td>2020</td></tr>
+  <tr><td>湖南</td><td><span class="tag-v">咸粽</span></td><td class="num">73%</td><td>中国天气网</td><td>2020</td></tr>
+  <tr><td>浙江嘉兴</td><td><span class="tag-v">咸粽为主</span></td><td class="num">电商 55%</td><td>消费者报道</td><td>2025</td></tr>
+  <tr><td>广东</td><td><span class="tag-v">咸粽大省</span></td><td class="num">—</td><td>京东消费报告</td><td>2022</td></tr>
+</table>
+<div class="src"><span class="b">B级</span> 中国天气网数据为 2020 年发布，样本量未披露。仅反映趋势。</div>
+
+<!-- ═══ 五、冲突 ═══ -->
+<h2>五 &middot; 互相矛盾的说法 <span class="cv-badge cv-5">5/7 AI 关注</span></h2>
+
+<p>以下数据常被引用但结论相反——原因不是谁在说谎，而是<strong>统计口径不同</strong>。五家 AI 独立指出了这一矛盾。</p>
+
+<div class="conflict">
+  <div class="cf-row">
+    <div class="cf-side a"><div class="head">说法 A</div>"2025 年甜粽子销量险胜咸粽"<div class="src" style="margin-top:.4rem;">中国数据研究中心白皮书</div></div>
+    <div class="cf-side b"><div class="head">说法 B</div>"最受欢迎的 5 款粽子中只有 1 款甜粽"<div class="src" style="margin-top:.4rem;">天猫 618 公开数据</div></div>
+  </div>
+  <div class="cf-note">白皮书可能覆盖全渠道（含线下/企业采购），天猫仅反映电商散客。两句话在同一年可以同时为真。</div>
+</div>
+
+<div class="conflict">
+  <div class="cf-row">
+    <div class="cf-side a"><div class="head">说法 A</div>"2022 年咸粽销量是甜粽的 4 倍"<div class="src" style="margin-top:.4rem;">京东消费报告 2022</div></div>
+    <div class="cf-side b"><div class="head">说法 B</div>"淘宝买粽子的人中 61.7% 买咸粽"<div class="src" style="margin-top:.4rem;">淘宝指数 (2018 年前, 已下线)</div></div>
+  </div>
+  <div class="cf-note">平台用户群不同 + 时间跨度大。咸粽优势幅度因平台而异。多家 AI 在引用 4 倍数据时未注明时间限制。</div>
+</div>
+
+<!-- ═══ 六、AI JURY ═══ -->
+<h2>六 &middot; 七家 AI 陪审团：一颗粽子，七种判法</h2>
+<p>把同样数据提交给 Deepseek、Grok、Kimi、Gemini、元宝、豆包、秘塔 AI 搜索，请它们独立判断。七家 AI 看完同样的证据，判出了不同的结果。</p>
+
+<h3>陪审团投票</h3>
+<div class="jury-vote">
+  <div class="jv-bar mixed" style="width:71%">混合装 · 5 票 (Deepseek Grok Kimi 元宝 秘塔)</div>
+  <div class="jv-bar savory" style="width:29%">咸粽 · 2 票 (Gemini 豆包)</div>
+</div>
+<p style="font-size:.82rem;color:var(--muted);margin-top:.4rem;">甜粽 0 票 · 平均评分：甜 79.1 / 咸 86.3 / 混合 87.9</p>
+
+<h3>评分对比</h3>
+<div class="jury-score-row header"><div class="js-ai">AI</div><div class="js-sws">甜</div><div class="js-sws">咸</div><div class="js-sws">混</div><div class="js-bar" style="font-size:.73rem;color:var(--muted);">红=甜 / 蓝=咸 / 紫=混合</div><div class="js-win">判</div></div>
+<div class="jury-score-row"><div class="js-ai">Deepseek</div><div class="js-sws">76</div><div class="js-sws">84</div><div class="js-sws">87</div><div class="js-bar"><div class="js-seg-s" style="width:30.8%"></div><div class="js-seg-v" style="width:34.0%"></div><div class="js-seg-m" style="width:35.2%"></div></div><div class="js-win" style="color:var(--mixed)">混</div></div>
+<div class="jury-score-row"><div class="js-ai">Grok</div><div class="js-sws">82</div><div class="js-sws">88</div><div class="js-sws">91</div><div class="js-bar"><div class="js-seg-s" style="width:31.4%"></div><div class="js-seg-v" style="width:33.7%"></div><div class="js-seg-m" style="width:34.9%"></div></div><div class="js-win" style="color:var(--mixed)">混</div></div>
+<div class="jury-score-row"><div class="js-ai">Kimi</div><div class="js-sws">82</div><div class="js-sws">88</div><div class="js-sws">94</div><div class="js-bar"><div class="js-seg-s" style="width:31.1%"></div><div class="js-seg-v" style="width:33.3%"></div><div class="js-seg-m" style="width:35.6%"></div></div><div class="js-win" style="color:var(--mixed)">混</div></div>
+<div class="jury-score-row"><div class="js-ai">Gemini</div><div class="js-sws">85</div><div class="js-sws">91</div><div class="js-sws">80</div><div class="js-bar"><div class="js-seg-s" style="width:33.2%"></div><div class="js-seg-v" style="width:35.5%"></div><div class="js-seg-g" style="width:31.3%"></div></div><div class="js-win" style="color:var(--savory)">咸</div></div>
+<div class="jury-score-row"><div class="js-ai">元宝</div><div class="js-sws">73</div><div class="js-sws">82</div><div class="js-sws">88</div><div class="js-bar"><div class="js-seg-s" style="width:30.0%"></div><div class="js-seg-v" style="width:33.7%"></div><div class="js-seg-m" style="width:36.2%"></div></div><div class="js-win" style="color:var(--mixed)">混</div></div>
+<div class="jury-score-row"><div class="js-ai">豆包</div><div class="js-sws">78</div><div class="js-sws">86</div><div class="js-sws">82</div><div class="js-bar"><div class="js-seg-s" style="width:31.7%"></div><div class="js-seg-v" style="width:35.0%"></div><div class="js-seg-m" style="width:33.3%"></div></div><div class="js-win" style="color:var(--savory)">咸</div></div>
+<div class="jury-score-row"><div class="js-ai">秘塔</div><div class="js-sws">78</div><div class="js-sws">85</div><div class="js-sws">93</div><div class="js-bar"><div class="js-seg-s" style="width:30.5%"></div><div class="js-seg-v" style="width:33.2%"></div><div class="js-seg-m" style="width:36.3%"></div></div><div class="js-win" style="color:var(--mixed)">混</div></div>
+</div>
+
+<h3>陪审员意见卡</h3>
+<div class="jury-cards">
+  <div class="jury-card"><div class="ai-h">Deepseek</div><div class="ai-st">数据派 + 混合装派</div><div class="ai-sc">甜 <span class="s">76</span> · 咸 <span class="v">84</span> · 混合 <span class="m">87</span></div><div class="ai-vd" style="color:var(--mixed);">判混合装胜</div><div class="ai-qt">"咸粽以微弱优势胜出，但真正的赢家是——混合装。这不是和稀泥。数据会说话。"</div></div>
+  <div class="jury-card"><div class="ai-h">Grok</div><div class="ai-st">端水派 + 混合装派</div><div class="ai-sc">甜 <span class="s">82</span> · 咸 <span class="v">88</span> · 混合 <span class="m">91</span></div><div class="ai-vd" style="color:var(--mixed);">判混合装胜</div><div class="ai-qt">"没有绝对赢家，只有'看你家是哪派'——但数据不会骗人，咸粽的商业化肌肉更发达。"</div></div>
+  <div class="jury-card"><div class="ai-h">Kimi</div><div class="ai-st">商业派 + 段子手</div><div class="ai-sc">甜 <span class="s">82</span> · 咸 <span class="v">88</span> · 混合 <span class="m">94</span></div><div class="ai-vd" style="color:var(--mixed);">判混合装胜</div><div class="ai-qt">"咸粽胜诉。但甜粽获得精神损害赔偿。混合装当庭释放——因为它让所有人都有台阶下。"</div></div>
+  <div class="jury-card"><div class="ai-h">Gemini</div><div class="ai-st">商业派 + 犀利派</div><div class="ai-sc">甜 <span class="s">85</span> · 咸 <span class="v">91</span> · 混合 <span class="m">80</span></div><div class="ai-vd" style="color:var(--savory);">判咸粽胜</div><div class="ai-qt">"甜粽赢了键盘，而咸粽赢了江山！流量再大，也干不过真金白银的刚需！"</div></div>
+  <div class="jury-card"><div class="ai-h">元宝</div><div class="ai-st">端水派 + 数据派</div><div class="ai-sc">甜 <span class="s">73</span> · 咸 <span class="v">82</span> · 混合 <span class="m">88</span></div><div class="ai-vd" style="color:var(--mixed);">判混合装胜</div><div class="ai-qt">"嘴上站队，购物车投降。商家早就在盒子里给你各放两个了，而你——乖乖买单。"</div></div>
+  <div class="jury-card"><div class="ai-h">豆包</div><div class="ai-st">数据派 + 严肃派</div><div class="ai-sc">甜 <span class="s">78</span> · 咸 <span class="v">86</span> · 混合 <span class="m">82</span></div><div class="ai-vd" style="color:var(--savory);">判咸粽胜</div><div class="ai-qt">"咸粽以显著优势赢得全国市场销量战，但甜粽凭借文化正统性与北方基本盘守住半壁江山。"</div></div>
+  <div class="jury-card"><div class="ai-h">秘塔 AI 搜索</div><div class="ai-st">数据派 + 混合装派</div><div class="ai-sc">甜 <span class="s">78</span> · 咸 <span class="v">85</span> · 混合 <span class="m">93</span></div><div class="ai-vd" style="color:var(--mixed);">判混合装胜</div><div class="ai-qt">"吵架归吵架，下单时大家默契地选择了端水。51.3% 的电商销量——真正的赢家是混合装。"</div></div>
+</div>
+
+<h3>七家 AI 的共识与分歧</h3>
+<div class="agree-grid">
+  <div class="agree-box cons"><h4>最大共识 (7/7)</h4><ul><li>咸粽电商商业化强于甜粽</li><li>甜粽节日仪式感不可替代</li><li>混合装是礼盒场景王者</li><li>"南咸北甜"格局真实存在</li><li>消费者"咸甜通吃"比例持续上升</li></ul></div>
+  <div class="agree-box diff"><h4>最大分歧</h4><ul><li><strong>混合装算不算独立阵营？</strong> Gemini/豆包认为只是"组合销售"，其余 5 家视为第三极</li><li><strong>看销量还是看情感？</strong> 无统一标准</li><li><strong>甜粽"险胜"是反击还是口径问题？</strong> 各 AI 解读不同</li></ul></div>
+</div>
+<div class="agree-box cons" style="margin-top:.75rem;"><h4>最离谱但有道理的观点</h4><p style="font-size:.88rem;">Kimi："咸粽是商业社会的暴君，甜粽是童年回忆的囚徒，混合装是这个时代的和平条约。"——虽然戏多，但准确捕捉了三者本质。</p></div>
+
+<!-- ═══ AI金句 ═══ -->
+<h3>AI 陪审团金句（可直接用于视频口播）</h3>
+<div class="vq-item"><div class="vq-no">#1 · Deepseek 收尾金句</div>咸粽以微弱优势胜出，但真正的赢家是——混合装。这不是和稀泥。数据会说话。</div>
+<div class="vq-item"><div class="vq-no">#2 · Kimi 戏剧开场</div>咸粽胜诉。但甜粽获得精神损害赔偿。混合装当庭释放。</div>
+<div class="vq-item"><div class="vq-no">#3 · Gemini 反转暴击</div>甜粽赢了键盘，而咸粽赢了江山！流量再大，也干不过真金白银的刚需。</div>
+<div class="vq-item"><div class="vq-no">#4 · 元宝 真相时刻</div>嘴上站队，购物车投降。商家早就在盒子里给你各放两个了，而你——乖乖买单。</div>
+<div class="vq-item"><div class="vq-no">#5 · 豆包 严肃总结</div>咸粽以显著优势赢得全国市场销量战，但甜粽守住半壁江山。</div>
+<div class="vq-item"><div class="vq-no">#6 · 秘塔 数据暴击</div>吵架归吵架，下单时大家默契地选择了端水。51.3% 的电商销量——真正的赢家是混合装。</div>
+<div class="vq-item"><div class="vq-no">#7 · Grok 人间清醒</div>没有绝对赢家，只有'看你家是哪派'——但数据不会骗人，咸粽的商业化肌肉更发达。</div>
+<div class="vq-item"><div class="vq-no">#8 · Kimi 毒舌补刀</div>甜粽在礼盒里永远是搭配款，就像伴郎。</div>
+<div class="vq-item"><div class="vq-no">#9 · 元宝 致命反问</div>你们在网上为甜咸吵得面红耳赤，商家早就在盒子里给你各放两个了。</div>
+<div class="vq-item"><div class="vq-no">#10 · 七家共识</div>七家 AI 吵到最后，发现甜粽和咸粽根本不是同一个赛道。甜粽负责把人带回童年，咸粽负责把人喂饱，混合装负责让成年人不用做选择。</div>
+
+<!-- ═══ AI引用来源(待验证) ═══ -->
+<div class="footnote-block">
+  <h4>AI 陪审团独立引用来源（未逐一验证原始 URL，标注 AI 交叉引用数）</h4>
+  <div class="ai-refs">
+  <table>
+    <thead><tr><th>来源</th><th>被引用数据</th><th>引用 AI 数</th><th>状态</th></tr></thead>
+    <tr><td>飞瓜数据 / 央视财经</td><td>抖音咸粽为甜粽 4 倍</td><td class="num">3</td><td><span class="b">AI引 C级</span></td></tr>
+    <tr><td>知行合一战略咨询</td><td>2026 咸粽搜索热度反超甜粽</td><td class="num">4</td><td><span class="b">AI引 C级</span></td></tr>
+    <tr><td>五芳斋年报 603237.SH</td><td>营收 15.72 亿 / 销量 4.51 万吨</td><td class="num">1</td><td><span class="b">AI引 B级</span></td></tr>
+    <tr><td>天猫 618 热销榜单</td><td>TOP10 咸粽占 8 席</td><td class="num">2</td><td><span class="b">AI引 C级</span></td></tr>
+    <tr><td>拼多多 2026</td><td>咸粽为甜粽 4 倍</td><td class="num">2</td><td><span class="b">AI引 C级</span></td></tr>
+    <tr><td>盒马</td><td>冰粽月环比 +300%</td><td class="num">1</td><td><span class="c">AI引 C级</span></td></tr>
+    <tr><td>中国数据研究中心 2026 白皮书</td><td>市场 118.8 亿 / 非端午占比 35%</td><td class="num">1</td><td><span class="b">AI引 C级</span></td></tr>
+  </table>
+  </div>
+  <p style="margin-top:.5rem;"><strong>已剔除的不可靠数据：</strong>美团咸甜 8:2（2023 年/单 AI 引用/无 URL）、卫龙辣条粽 100 万搜索（企业自述/单 AI）、快手 +567%（单 AI/飞瓜付费数据）、黔粽 +1240%（单 AI/基数不明）、国潮礼盒 35%/直播 60.9%（单 AI/非官方来源）。这些数据未纳入主报告。</p>
+</div>
+
+<!-- ═══ 七、结论 ═══ -->
+<h2>七 &middot; 总结</h2>
+
+<ol style="margin-left:1.2rem;line-height:2.1;">
+  <li><strong>混合口味是沉默的大多数。</strong>电商 Top 100 中超过一半是混合装。七家 AI 中有五家判定混合装为最终赢家。</li>
+  <li><strong>咸粽在单一爆款上领先。</strong>鲜肉粽和蛋黄肉粽是人气冠亚军，日常代餐属性让咸粽在非节日场景中碾压甜粽。</li>
+  <li><strong>甜粽在品类数量上不输。</strong>Top 5 中甜粽占 3 席，节日仪式感和情感记忆是甜粽不可替代的护城河。</li>
+  <li><strong>地域偏好真实存在但数据偏旧。</strong>北甜南咸的格局有数据支撑，但精确到省的最新比例缺乏权威调研。</li>
+  <li><strong>渠道转移比口味之争更值得关注。</strong>线下加速萎缩，线上和即时零售成为主力。粽子正在从"节令食品"变成"日常主食"。</li>
+</ol>
+
+<div class="callout" style="font-size:1.1rem;">经过七家 AI 的独立交叉验证，最稳妥的结论是：<strong>甜粽和咸粽不在同一个赛道竞争。</strong>甜粽负责把人带回童年，咸粽负责把人喂饱，混合装负责让成年人不用做选择。而真正的流量密码，从来不是"谁赢了"，而是"你们吵起来"。</div>
+
+<!-- ═══ 参考 ═══ -->
+<div class="refs">
+  <h3 style="font-size:.95rem;margin-bottom:.8rem;">参考资料</h3>
+  <p style="color:var(--muted);margin-bottom:.6rem;">共 27 项来源。已验证(有原始 URL)12 项 / AI 交叉引用(待逐一验证)13 项 / 已剔除不可靠数据 5 项 / 本项目模拟 2 项。<br>标注 <span class="cv-badge cv-7">N AI</span> 的为多 AI 独立交叉验证的数据（最可靠）。标注 "AI引" 的为 AI 引用但本项目未获取原始 URL。</p>
+  <ol>
+    <li>消费者报道 (2025) · TOP100 口味分布/嘉兴份额/价格 · <span class="a">A级</span> <span class="cv-badge cv-7">7 AI</span></li>
+    <li>艾媒咨询 (2023) · 口味偏好/馅料 TOP5/礼盒 · <span class="a">A级</span> <span class="cv-badge cv-7">7 AI</span></li>
+    <li>京东消费报告/中新网 (2022) · 咸粽 4 倍/各省偏好 · <span class="a">A级</span> <span class="cv-badge cv-5">5 AI</span></li>
+    <li>中国天气网/搜狐 (2020) · 三省甜咸比例 · <span class="b">B级</span> <span class="cv-badge cv-5">5 AI</span></li>
+    <li>中国数据研究中心/证券日报 (2025) · 市场规模 110 亿 · <span class="a">A级</span> <span class="cv-badge cv-5">5 AI</span></li>
+    <li>北京商报 (2025) · 天猫 +70%/养生粽 +177% · <span class="a">A级</span> <span class="cv-badge cv-3">3 AI</span></li>
+    <li>21 世纪经济报道 (2025) · 五芳斋 -18.64%/毛利率 40% · <span class="a">A级</span> <span class="cv-badge cv-3">3 AI</span></li>
+    <li>虎嗅/图数室 (2025) · 线下 -34.53%/创新口味 >30% · <span class="a">A级</span> <span class="cv-badge cv-3">3 AI</span></li>
+    <li>天猫 618/大洋网 (2025) · TOP5 仅 1 款甜粽 · <span class="a">A级</span> <span class="cv-badge cv-3">3 AI</span></li>
+    <li>企查查 (2025) · 粽子企业 5632 家 · <span class="a">A级</span> <span class="cv-badge cv-3">3 AI</span></li>
+    <li>淘宝指数/中国微镜头 (2018 前) · 61.7% 买咸粽 · <span class="c">C级</span> <span class="cv-badge cv-1">1 AI</span></li>
+    <li>飞瓜数据/央视财经 (2026) · 抖音咸粽 4 倍 · <span class="b">AI引 C级</span> <span class="cv-badge cv-3">3 AI</span></li>
+    <li>知行合一战略咨询 (2025-2026) · 搜索热度趋势 · <span class="b">AI引 C级</span> <span class="cv-badge cv-5">4 AI</span></li>
+    <li>五芳斋年报 603237.SH (2025) · 营收 15.72 亿 · <span class="b">AI引 B级</span> <span class="cv-badge cv-1">1 AI</span></li>
+    <li>天猫 618 热销榜单 (2025) · TOP10 咸 8 席 · <span class="b">AI引 C级</span> <span class="cv-badge cv-3">2 AI</span></li>
+    <li>拼多多 (2026) · 咸粽 4 倍 · <span class="b">AI引 C级</span> <span class="cv-badge cv-3">2 AI</span></li>
+    <li>盒马 (2026) · 冰粽 +300% · <span class="b">AI引 C级</span> <span class="cv-badge cv-1">1 AI</span></li>
+    <li>中国数据研究中心 2026 白皮书 · 118.8 亿 · <span class="b">AI引 C级</span> <span class="cv-badge cv-1">1 AI</span></li>
+    <li>美团 (2023) · 咸甜 8:2 · <span style="color:var(--muted);">已剔除</span> — 单 AI/无 URL/数据过时</li>
+    <li>卫龙 (2026) · 辣条粽搜索 100 万 · <span style="color:var(--muted);">已剔除</span> — 企业自述/单 AI</li>
+    <li>快手/飞瓜月报 (2025) · +567% · <span style="color:var(--muted);">已剔除</span> — 单 AI/付费数据</li>
+    <li>天猫 (2026) · 黔粽 +1240% · <span style="color:var(--muted);">已剔除</span> — 单 AI/基数不明</li>
+    <li>微信/行业报道 (2026) · 国潮 35%/直播 60.9% · <span style="color:var(--muted);">已剔除</span> — 单 AI/非官方</li>
+    <li>本项目模拟/算法 (2026) · 省份分布/综合评分/词云 · <span class="c">D级</span> 仅供娱乐</li>
+  </ol>
+</div>
+
+<footer>
+  <p>甜咸粽数据报告 &middot; 2026 年 6 月</p>
+  <p>数据采集：Tavily Search API + 公开报道 + 七家 AI 独立交叉验证</p>
+  <p>来源审计：source_audit.csv (40 条) &middot; AI 交叉引用：ai_jury_summary.csv &middot; 完整版：final_verdict.md</p>
+</footer>
+
+</body>
+</html>

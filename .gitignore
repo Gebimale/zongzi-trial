@@ -1,0 +1,38 @@
+# Dependencies
+__pycache__/
+*.pyc
+*.pyo
+.env
+.env.*
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Temp files
+*.tmp
+*.bak
+*~
+
+# Python virtual env
+venv/
+.venv/
+
+# Output intermediates
+/output/
+/dist/
+/build/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Secrets
+config.py
+*.env
+credentials.*
